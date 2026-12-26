@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Penny-exact Banquet Event Order (BEO) costing cascade calculator: guest minimum guarantee, F&amp;B shortfall, taxable vs non-taxable service charge, kitchen pan scaling, and deposit milestones.">
+  <title>Banquet BEO Costing Cascade Calculator</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <span class="brand">Banquet BEO Costing Cascade</span>
+      <nav aria-label="Workbench navigation">
+        <a href="https://beopack.runbirch.com/tools/catering-beo-food-cost-service-charge">Catering Food Cost &amp; Service Charge Tool</a>
+        <a href="https://beopack.runbirch.com/">BEOPack</a>
+        <a href="./LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Banquet Event Order (BEO) Costing &amp; Prep Cascade</h1>
+      <p class="subtitle">Model per-guest menu scaling, minimum spend shortfalls, taxable vs. non-taxable service charge + sales tax cascades, BOH hotel-pan yields, and deposit balance milestones in exact integer cents.</p>
+
+      <div class="kpi-strip" role="status" aria-live="polite">
+        <div class="kpi"><span>All-In Event Total</span><strong id="k-total">$0.00</strong></div>
+        <div class="kpi"><span>All-In Per Billed Guest</span><strong id="k-per-guest">$0.00</strong></div>
+        <div class="kpi"><span>Remaining Balance Due</span><strong id="k-balance">$0.00</strong></div>
+        <div class="kpi"><span>Kitchen Hotel Pans</span><strong id="k-pans">0 pans</strong></div>
+      </div>
+    </section>
+
+    <div class="grid-main">
+      <section class="panel" aria-labelledby="inputs-heading">
+        <h2 id="inputs-heading">Event Guarantee, Fee Rules &amp; Menu Lines</h2>
+        <div class="toolbar">
+          <button type="button" id="btn-wedding" class="primary">Wedding Reception · 140 Guests</button>
+          <button type="button" id="btn-corporate">Corporate Dinner · 45 Guarantee</button>
+          <button type="button" id="btn-add-item">+ Add Menu Course</button>
+        </div>
+
+        <form id="beo-form">
+          <div class="fields-3">
+            <label>Expected Headcount
+              <input id="f-headcount" type="number" min="0" max="100000" step="1" required>
+            </label>
+            <label>Minimum Guest Guarantee
+              <input id="f-guarantee" type="number" min="0" max="100000" step="1" required>
+            </label>
+            <label>F&amp;B Minimum Spend ($)
+              <input id="f-min-spend" type="number" min="0" step="0.01" required>
+            </label>
+          </div>
+
+          <div class="fields-3">
+            <label>Service Charge (%)
+              <input id="f-service" type="number" min="0" max="100" step="0.01" required>
+            </label>
+            <label>Sales Tax (%)
+              <input id="f-tax" type="number" min="0" max="100" step="0.01" required>
+            </label>
+            <label>Optional Gratuity (%)
+              <input id="f-gratuity" type="number" min="0" max="100" step="0.01" required>
+            </label>
+          </div>
+
+          <div class="fields-3">
+            <label class="check-row">
+              <input id="f-service-taxable" type="checkbox" checked>
+              Service charge is taxable
+            </label>
+            <label>Gratuity Base
+              <select id="f-gratuity-base">
+                <option value="subtotal">Billable F&amp;B Subtotal</option>
+                <option value="preTax">Subtotal + Service (Pre-Tax)</option>
+                <option value="afterTax">After Sales Tax</option>
+              </select>
+            </label>
+            <label>Deposit Paid ($)
+              <input id="f-deposit" type="number" min="0" step="0.01" required>
+            </label>
+          </div>
+
+          <div class="fields-2">
+            <label>Kitchen Prep Safety Buffer (%)
+              <input id="f-buffer" type="number" min="0" max="100" step="0.5" value="5" required>
+            </label>
+            <label>Setup / BOH Note (Auto-Redacts Prices)
+              <input id="f-setup" type="text" maxlength="240">
+            </label>
+          </div>
+
+          <div id="menu-items" class="menu-list"></div>
+        </form>
+        <p id="form-error" class="error-msg" hidden></p>
+      </section>
+
+      <section class="panel" aria-labelledby="cascade-heading">
+        <h2 id="cascade-heading">Integer-Cent Costing Cascade</h2>
+        <div id="cascade-ledger" class="ledger"></div>
+
+        <h2 style="margin-top:1.2rem;">Kitchen Prep-Sheet &amp; Hotel-Pan Multiplier</h2>
+        <p id="redacted-setup" style="font-size:0.84rem;color:var(--muted);margin:0 0 0.4rem;"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Course / Item</th>
+                <th scope="col">Prep Portions</th>
+                <th scope="col">Pans</th>
+                <th scope="col">Allergy / Dietary</th>
+              </tr>
+            </thead>
+            <tbody id="prep-rows"></tbody>
+          </table>
+        </div>
+
+        <h2 style="margin-top:1.2rem;">Deposit &amp; Milestone Balance Schedule</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Milestone</th>
+                <th scope="col">Scheduled</th>
+                <th scope="col">Paid</th>
+                <th scope="col">Remaining</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    <ul>
+      <li><a href="https://beopack.runbirch.com/">BEOPack — Client &amp; Kitchen BEO PDF + Excel Costing Suite</a></li>
+      <li><a href="https://beopack.runbirch.com/tools/catering-beo-food-cost-service-charge">Catering BEO Food Cost &amp; Service Charge Calculator</a></li>
+      <li><a href="./LICENSE">MIT License</a></li>
+    </ul>
+    <p>Confirm mandatory service-charge taxability and gratuity terms against your venue contract and state revenue rules.</p>
+  </footer>
+
+  <template id="menu-template">
+    <fieldset class="menu-row">
+      <legend>Course Line</legend>
+      <div class="fields-3">
+        <label>Course
+          <select name="course">
+            <option value="Starter">Starter</option>
+            <option value="Main">Main</option>
+            <option value="Dessert">Dessert</option>
+            <option value="Beverage">Beverage</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Item Name
+          <input name="name" type="text" maxlength="120" required>
+        </label>
+        <label>Unit Price ($)
+          <input name="unitDollars" type="number" min="0" step="0.01" required>
+        </label>
+      </div>
+      <div class="fields-3" style="margin-bottom:0;">
+        <label>Scaling Mode
+          <select name="scaling">
+            <option value="perGuest">Per Billed Guest</option>
+            <option value="fixed">Fixed Split Count</option>
+          </select>
+        </label>
+        <label>Fixed Qty / Pan Yield
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;">
+            <input name="quantity" type="number" min="0" step="1" placeholder="Qty">
+            <input name="portionsPerPan" type="number" min="1" step="1" placeholder="Pan">
+          </div>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:0.35rem;align-items:end;">
+          <label>Allergy Tags
+            <input name="tags" type="text" maxlength="120" placeholder="Vegan, milk">
+          </label>
+          <button type="button" class="btn-remove" aria-label="Remove menu course">×</button>
+        </div>
+      </div>
+    </fieldset>
+  </template>
+</body>
+</html>

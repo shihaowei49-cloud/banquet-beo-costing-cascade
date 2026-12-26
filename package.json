@@ -1,0 +1,33 @@
+{
+  "name": "banquet-beo-costing-cascade",
+  "version": "1.0.0",
+  "description": "Penny-exact integer-cents Banquet Event Order (BEO) costing cascade: guest guarantee shortfall, taxable vs non-taxable service charge + sales tax, kitchen prep pan multiplier, and deposit schedule.",
+  "type": "module",
+  "exports": "./src/index.js",
+  "bin": {
+    "beo-cascade": "./src/cli.js"
+  },
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "banquet",
+    "beo",
+    "catering",
+    "hospitality",
+    "service-charge",
+    "sales-tax-cascade",
+    "kitchen-prep",
+    "integer-cents"
+  ],
+  "license": "MIT",
+  "homepage": "https://beopack.runbirch.com/tools/catering-beo-food-cost-service-charge"
+}
